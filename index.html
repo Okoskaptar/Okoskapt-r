@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Okoskaptár – Encsencs</title>
+  <script>
+    const s = document.createElement('script');
+    s.src = 'https://' + 'cdn.jsdelivr.' + 'net/npm/chart.js';
+    s.onload = () => { if (typeof loadData === 'function') loadData(); };
+    document.head.appendChild(s);
+  </script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 14px; max-width: 1100px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+    h1 { font-size: 1.4rem; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .controls { display: flex; gap: 8px; align-items: center; }
+    select, button {
+      background: var(--card); color: var(--text); border: 1px solid #334155;
+      padding: 8px 12px; border-radius: 8px; font-size: 0.9rem; cursor: pointer;
+    }
+    button:active { transform: scale(0.97); }
+    .status { font-size: 0.8rem; color: var(--muted); margin-bottom: 14px; }
+    .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .card {
+      background: var(--card); padding: 14px; border-radius: 12px;
+      border-left: 4px solid var(--accent); box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+    }
+    .card-title { font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    .card-val { font-size: 1.5rem; font-weight: 700; }
+    .grid-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+    .chart-box { background: var(--card); padding: 14px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
+    .chart-box h2 { font-size: 1rem; margin-bottom: 10px; color: #e2e8f0; }
+    canvas { width: 100% !important; height: 230px !important; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🐝 Okoskaptár – Encsencs</h1>
+    <div class="controls">
+      <select id="pointsSelect" onchange="loadData()">
+        <option value="24">Utolsó 24 mérés</option>
+        <option value="48" selected>Utolsó 48 mérés (1 nap)</option>
+        <option value="168">Utolsó 168 mérés (3.5 nap)</option>
+        <option value="336">Utolsó 336 mérés (1 hét)</option>
+      </select>
+      <button onclick="loadData()">🔄 Frissítés</button>
+    </div>
+  </header>
+
+  <div class="status" id="statusText">Adatok betöltése...</div>
+
+  <div class="grid-cards">
+    <div class="card" style="border-color: #22c55e;">
+      <div class="card-title">Kaptár súly</div>
+      <div class="card-val" id="valWeight">-- kg</div>
+    </div>
+    <div class="card" style="border-color: #ef4444;">
+      <div class="card-title">Belső hőmérséklet</div>
+      <div class="card-val" id="valTempIn">-- °C</div>
+    </div>
+    <div class="card" style="border-color: #38bdf8;">
+      <div class="card-title">Külső hő (Encsencs)</div>
+      <div class="card-val" id="valTempOut">-- °C</div>
+    </div>
+    <div class="card" style="border-color: #3b82f6;">
+      <div class="card-title">Belső páratartalom</div>
+      <div class="card-val" id="valHum">-- %</div>
+    </div>
+    <div class="card" style="border-color: #d946ef;">
+      <div class="card-title">Hangfrekvencia</div>
+      <div class="card-val" id="valFreq">-- Hz</div>
+    </div>
+    <div class="card" style="border-color: #f59e0b;">
+      <div class="card-title">Akkumulátor</div>
+      <div class="card-val" id="valBat">-- V</div>
+    </div>
+  </div>
+
+  <div class="grid-charts">
+    <div class="chart-box">
+      <h2>⚖️ Kaptár súly (kg)</h2>
+      <canvas id="chartWeight"></canvas>
+    </div>
+    <div class="chart-box">
+      <h2>🌡️ Belső vs. Külső hőmérséklet (°C)</h2>
+      <canvas id="chartTemp"></canvas>
+    </div>
+    <div class="chart-box">
+      <h2>💧 Páratartalom (%)</h2>
+      <canvas id="chartHum"></canvas>
+    </div>
+    <div class="chart-box">
+      <h2>🔊 Hangfrekvencia (Hz)</h2>
+      <canvas id="chartFreq"></canvas>
+    </div>
+    <div class="chart-box">
+      <h2>🔋 Akkumulátor feszültség (V)</h2>
+      <canvas id="chartBat"></canvas>
+    </div>
+  </div>
+
+<script>
+  const CHANNEL_ID = "3614305";
+  let charts = {};
+
+  function formatTime(isoStr) {
+    const d = new Date(isoStr);
+    return d.toLocaleDateString('hu-HU', { month: '2-digit', day: '2-digit' }) + ' ' +
+           d.toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function renderChart(canvasId, labels, datasets, yTitle) {
+    if (typeof Chart === 'undefined') return;
+    if (charts[canvasId]) charts[canvasId].destroy();
+    const ctx = document.getElementById(canvasId).getContext('2d');
+    charts[canvasId] = new Chart(ctx, {
+      type: 'line',
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { labels: { color: '#cbd5e1' } }
+        },
+        scales: {
+          x: { ticks: { color: '#94a3b8', maxTicksLimit: 6 }, grid: { color: '#334155' } },
+          y: {
+            ticks: { color: '#94a3b8' },
+            grid: { color: '#334155' },
+            title: { display: true, text: yTitle, color: '#94a3b8' }
+          }
+        }
+      }
+    });
+  }
+
+  async function loadData() {
+    const results = document.getElementById('pointsSelect').value;
+    const statusEl = document.getElementById('statusText');
+    statusEl.textContent = "Frissítés folyamatban...";
+
+    try {
+      const apiUrl = 'https://' + 'api.thingspeak.' + 'com/channels/' + CHANNEL_ID + '/feeds.json?results=' + results;
+      const res = await fetch(apiUrl);
+      const json = await res.json();
+      const feeds = json.feeds || [];
+
+      if (feeds.length === 0) {
+        statusEl.textContent = "Nincs megjeleníthető adat.";
+        return;
+      }
+
+      const labels = feeds.map(f => formatTime(f.created_at));
+      const tempIn = feeds.map(f => f.field1 ? parseFloat(f.field1) : null);
+      const hum    = feeds.map(f => f.field2 ? parseFloat(f.field2) : null);
+      const freq   = feeds.map(f => f.field3 ? parseFloat(f.field3) : null);
+      const weight = feeds.map(f => f.field4 ? parseFloat(f.field4) : null);
+      const bat    = feeds.map(f => f.field5 ? parseFloat(f.field5) : null);
+      const tempOut= feeds.map(f => f.field6 ? parseFloat(f.field6) : null);
+
+      const last = feeds[feeds.length - 1];
+      document.getElementById('valTempIn').textContent  = last.field1 ? `${parseFloat(last.field1).toFixed(1)} °C` : '-- °C';
+      document.getElementById('valHum').textContent     = last.field2 ? `${parseFloat(last.field2).toFixed(1)} %` : '-- %';
+      document.getElementById('valFreq').textContent    = last.field3 ? `${parseFloat(last.field3).toFixed(0)} Hz` : '-- Hz';
+      document.getElementById('valWeight').textContent  = last.field4 ? `${parseFloat(last.field4).toFixed(2)} kg` : '-- kg';
+      document.getElementById('valBat').textContent     = last.field5 ? `${parseFloat(last.field5).toFixed(2)} V` : '-- V';
+      document.getElementById('valTempOut').textContent = last.field6 ? `${parseFloat(last.field6).toFixed(1)} °C` : '-- °C';
+
+      statusEl.textContent = `Utolsó mérés: ${formatTime(last.created_at)} (${feeds.length} pont betöltve)`;
+
+      renderChart('chartWeight', labels, [
+        { label: 'Súly (kg)', data: weight, borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,0.15)', fill: true, tension: 0.3 }
+      ], 'kg');
+
+      renderChart('chartTemp', labels, [
+        { label: 'Belső hő (°C)', data: tempIn, borderColor: '#ef4444', tension: 0.3 },
+        { label: 'Külső hő (°C)', data: tempOut, borderColor: '#38bdf8', borderDash: new Array(5, 5), tension: 0.3 }
+      ], '°C');
+
+      renderChart('chartHum', labels, [
+        { label: 'Páratartalom (%)', data: hum, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.15)', fill: true, tension: 0.3 }
+      ], '%');
+
+      renderChart('chartFreq', labels, [
+        { label: 'Hang (Hz)', data: freq, borderColor: '#d946ef', tension: 0.3 }
+      ], 'Hz');
+
+      renderChart('chartBat', labels, [
+        { label: 'Akku (V)', data: bat, borderColor: '#f59e0b', tension: 0.3 }
+      ], 'V');
+
+    } catch (err) {
+      statusEl.textContent = "Hiba az adatok letöltésekor: " + err.message;
+    }
+  }
+
+  loadData();
+  setInterval(loadData, 60000);
+</script>
+</body>
+</html>
