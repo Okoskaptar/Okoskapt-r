@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Okoskaptár – Encsencs</title>
+  <title>Okoskaptár</title>
   <script>
     const s = document.createElement('script');
     s.src = 'https://' + 'cdn.jsdelivr.' + 'net/npm/chart.js';
@@ -31,13 +31,13 @@
     }
     button:active { transform: scale(0.97); }
     .status { font-size: 0.8rem; color: var(--muted); margin-bottom: 14px; }
-    .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 18px; }
     .card {
       background: var(--card); padding: 14px; border-radius: 12px;
       border-left: 4px solid var(--accent); box-shadow: 0 4px 6px rgba(0,0,0,0.2);
     }
     .card-title { font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
-    .card-val { font-size: 1.5rem; font-weight: 700; }
+    .card-val { font-size: 1.45rem; font-weight: 700; }
     .grid-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
     .chart-box { background: var(--card); padding: 14px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
     .chart-box h2 { font-size: 1rem; margin-bottom: 10px; color: #e2e8f0; }
@@ -47,7 +47,7 @@
 <body>
 
   <header>
-    <h1>🐝 Okoskaptár – Encsencs</h1>
+    <h1>🐝 Okoskaptár</h1>
     <div class="controls">
       <select id="pointsSelect" onchange="loadData()">
         <option value="24">Utolsó 24 mérés</option>
@@ -66,12 +66,16 @@
       <div class="card-title">Kaptár súly</div>
       <div class="card-val" id="valWeight">-- kg</div>
     </div>
+    <div class="card" style="border-color: #10b981;">
+      <div class="card-title">Napi súlyváltozás (24ó)</div>
+      <div class="card-val" id="valDailyDiff">-- kg</div>
+    </div>
     <div class="card" style="border-color: #ef4444;">
       <div class="card-title">Belső hőmérséklet</div>
       <div class="card-val" id="valTempIn">-- °C</div>
     </div>
     <div class="card" style="border-color: #38bdf8;">
-      <div class="card-title">Külső hő (Encsencs)</div>
+      <div class="card-title">Külső hőmérséklet</div>
       <div class="card-val" id="valTempOut">-- °C</div>
     </div>
     <div class="card" style="border-color: #3b82f6;">
@@ -153,16 +157,36 @@
     statusEl.textContent = "Frissítés folyamatban...";
 
     try {
-      const apiUrl = 'https://' + 'api.thingspeak.' + 'com/channels/' + CHANNEL_ID + '/feeds.json?results=' + results;
+      const fetchCount = Math.max(parseInt(results), 60);
+      const apiUrl = 'https://' + 'api.thingspeak.' + 'com/channels/' + CHANNEL_ID + '/feeds.json?results=' + fetchCount;
       const res = await fetch(apiUrl);
       const json = await res.json();
-      const feeds = json.feeds || [];
+      const allFeeds = json.feeds || [];
 
-      if (feeds.length === 0) {
+      if (allFeeds.length === 0) {
         statusEl.textContent = "Nincs megjeleníthető adat.";
         return;
       }
 
+      const last = allFeeds[allFeeds.length - 1];
+      const lastTime = new Date(last.created_at).getTime();
+      const dayAgo = lastTime - (24 * 60 * 60 * 1000);
+
+      // 24 oras sulyvaltozas kiszamitasa
+      const diffEl = document.getElementById('valDailyDiff');
+      const lastW = last.field4 ? parseFloat(last.field4) : null;
+      const refFeed = allFeeds.find(f => f.field4 && new Date(f.created_at).getTime() >= dayAgo);
+
+      if (lastW !== null && refFeed && refFeed.field4) {
+        const diff = lastW - parseFloat(refFeed.field4);
+        const sign = diff > 0 ? '+' : '';
+        diffEl.textContent = `${sign}${diff.toFixed(2)} kg`;
+        diffEl.style.color = diff > 0.02 ? '#22c55e' : (diff < -0.02 ? '#ef4444' : '#f8fafc');
+      } else {
+        diffEl.textContent = '-- kg';
+      }
+
+      const feeds = allFeeds.slice(-parseInt(results));
       const labels = feeds.map(f => formatTime(f.created_at));
       const tempIn = feeds.map(f => f.field1 ? parseFloat(f.field1) : null);
       const hum    = feeds.map(f => f.field2 ? parseFloat(f.field2) : null);
@@ -171,11 +195,10 @@
       const bat    = feeds.map(f => f.field5 ? parseFloat(f.field5) : null);
       const tempOut= feeds.map(f => f.field6 ? parseFloat(f.field6) : null);
 
-      const last = feeds[feeds.length - 1];
       document.getElementById('valTempIn').textContent  = last.field1 ? `${parseFloat(last.field1).toFixed(1)} °C` : '-- °C';
       document.getElementById('valHum').textContent     = last.field2 ? `${parseFloat(last.field2).toFixed(1)} %` : '-- %';
       document.getElementById('valFreq').textContent    = last.field3 ? `${parseFloat(last.field3).toFixed(0)} Hz` : '-- Hz';
-      document.getElementById('valWeight').textContent  = last.field4 ? `${parseFloat(last.field4).toFixed(2)} kg` : '-- kg';
+      document.getElementById('valWeight').textContent  = lastW !== null ? `${lastW.toFixed(2)} kg` : '-- kg';
       document.getElementById('valBat').textContent     = last.field5 ? `${parseFloat(last.field5).toFixed(2)} V` : '-- V';
       document.getElementById('valTempOut').textContent = last.field6 ? `${parseFloat(last.field6).toFixed(1)} °C` : '-- °C';
 
