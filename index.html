@@ -31,13 +31,13 @@
     }
     button:active { transform: scale(0.97); }
     .status { font-size: 0.8rem; color: var(--muted); margin-bottom: 14px; }
-    .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 18px; }
     .card {
       background: var(--card); padding: 14px; border-radius: 12px;
       border-left: 4px solid var(--accent); box-shadow: 0 4px 6px rgba(0,0,0,0.2);
     }
     .card-title { font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
-    .card-val { font-size: 1.45rem; font-weight: 700; }
+    .card-val { font-size: 1.35rem; font-weight: 700; }
     .grid-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
     .chart-box { background: var(--card); padding: 14px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
     .chart-box h2 { font-size: 1rem; margin-bottom: 10px; color: #e2e8f0; }
@@ -80,7 +80,15 @@
     </div>
     <div class="card" style="border-color: #3b82f6;">
       <div class="card-title">Belső páratartalom</div>
-      <div class="card-val" id="valHum">-- %</div>
+      <div class="card-val" id="valHumIn">-- %</div>
+    </div>
+    <div class="card" style="border-color: #60a5fa;">
+      <div class="card-title">Külső páratartalom</div>
+      <div class="card-val" id="valHumOut">-- %</div>
+    </div>
+    <div class="card" style="border-color: #14b8a6;">
+      <div class="card-title">Légnyomás</div>
+      <div class="card-val" id="valPress">-- hPa</div>
     </div>
     <div class="card" style="border-color: #d946ef;">
       <div class="card-title">Hangfrekvencia</div>
@@ -102,8 +110,12 @@
       <canvas id="chartTemp"></canvas>
     </div>
     <div class="chart-box">
-      <h2>💧 Páratartalom (%)</h2>
+      <h2>💧 Belső vs. Külső páratartalom (%)</h2>
       <canvas id="chartHum"></canvas>
+    </div>
+    <div class="chart-box">
+      <h2>🧭 Légnyomás (hPa)</h2>
+      <canvas id="chartPress"></canvas>
     </div>
     <div class="chart-box">
       <h2>🔊 Hangfrekvencia (Hz)</h2>
@@ -172,7 +184,6 @@
       const lastTime = new Date(last.created_at).getTime();
       const dayAgo = lastTime - (24 * 60 * 60 * 1000);
 
-      // 24 oras sulyvaltozas kiszamitasa
       const diffEl = document.getElementById('valDailyDiff');
       const lastW = last.field4 ? parseFloat(last.field4) : null;
       const refFeed = allFeeds.find(f => f.field4 && new Date(f.created_at).getTime() >= dayAgo);
@@ -187,20 +198,24 @@
       }
 
       const feeds = allFeeds.slice(-parseInt(results));
-      const labels = feeds.map(f => formatTime(f.created_at));
-      const tempIn = feeds.map(f => f.field1 ? parseFloat(f.field1) : null);
-      const hum    = feeds.map(f => f.field2 ? parseFloat(f.field2) : null);
-      const freq   = feeds.map(f => f.field3 ? parseFloat(f.field3) : null);
-      const weight = feeds.map(f => f.field4 ? parseFloat(f.field4) : null);
-      const bat    = feeds.map(f => f.field5 ? parseFloat(f.field5) : null);
-      const tempOut= feeds.map(f => f.field6 ? parseFloat(f.field6) : null);
+      const labels  = feeds.map(f => formatTime(f.created_at));
+      const tempIn  = feeds.map(f => f.field1 ? parseFloat(f.field1) : null);
+      const humIn   = feeds.map(f => f.field2 ? parseFloat(f.field2) : null);
+      const freq    = feeds.map(f => f.field3 ? parseFloat(f.field3) : null);
+      const weight  = feeds.map(f => f.field4 ? parseFloat(f.field4) : null);
+      const bat     = feeds.map(f => f.field5 ? parseFloat(f.field5) : null);
+      const tempOut = feeds.map(f => f.field6 ? parseFloat(f.field6) : null);
+      const humOut  = feeds.map(f => f.field7 ? parseFloat(f.field7) : null);
+      const press   = feeds.map(f => f.field8 ? parseFloat(f.field8) : null);
 
       document.getElementById('valTempIn').textContent  = last.field1 ? `${parseFloat(last.field1).toFixed(1)} °C` : '-- °C';
-      document.getElementById('valHum').textContent     = last.field2 ? `${parseFloat(last.field2).toFixed(1)} %` : '-- %';
+      document.getElementById('valHumIn').textContent   = last.field2 ? `${parseFloat(last.field2).toFixed(1)} %` : '-- %';
       document.getElementById('valFreq').textContent    = last.field3 ? `${parseFloat(last.field3).toFixed(0)} Hz` : '-- Hz';
       document.getElementById('valWeight').textContent  = lastW !== null ? `${lastW.toFixed(2)} kg` : '-- kg';
       document.getElementById('valBat').textContent     = last.field5 ? `${parseFloat(last.field5).toFixed(2)} V` : '-- V';
       document.getElementById('valTempOut').textContent = last.field6 ? `${parseFloat(last.field6).toFixed(1)} °C` : '-- °C';
+      document.getElementById('valHumOut').textContent  = last.field7 ? `${parseFloat(last.field7).toFixed(1)} %` : '-- %';
+      document.getElementById('valPress').textContent   = last.field8 ? `${parseFloat(last.field8).toFixed(1)} hPa` : '-- hPa';
 
       statusEl.textContent = `Utolsó mérés: ${formatTime(last.created_at)} (${feeds.length} pont betöltve)`;
 
@@ -214,8 +229,13 @@
       ], '°C');
 
       renderChart('chartHum', labels, [
-        { label: 'Páratartalom (%)', data: hum, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.15)', fill: true, tension: 0.3 }
+        { label: 'Belső pára (%)', data: humIn, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.15)', fill: true, tension: 0.3 },
+        { label: 'Külső pára (%)', data: humOut, borderColor: '#38bdf8', borderDash: new Array(5, 5), tension: 0.3 }
       ], '%');
+
+      renderChart('chartPress', labels, [
+        { label: 'Légnyomás (hPa)', data: press, borderColor: '#14b8a6', backgroundColor: 'rgba(20,184,166,0.15)', fill: true, tension: 0.3 }
+      ], 'hPa');
 
       renderChart('chartFreq', labels, [
         { label: 'Hang (Hz)', data: freq, borderColor: '#d946ef', tension: 0.3 }
