@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="hu" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Okoskaptár · Kaptárnapló</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --mesh: radial-gradient(at 0% 0%, rgba(245, 158, 11, 0.18) 0px, transparent 50%),
+              radial-gradient(at 100% 0%, rgba(56, 189, 248, 0.14) 0px, transparent 50%),
+              radial-gradient(at 50% 100%, rgba(168, 85, 247, 0.12) 0px, transparent 50%);
+      --card: rgba(15, 23, 42, 0.72);
+      --border: rgba(255, 255, 255, 0.09);
+      --input-bg: rgba(15, 23, 42, 0.9);
+      --text: #f8fafc; --muted: #94a3b8;
+      --amber: #f59e0b; --emerald: #10b981; --rose: #f43f5e; --sky: #38bdf8;
+    }
+    [data-theme="light"] {
+      --bg: #eef2f6;
+      --mesh: radial-gradient(at 0% 0%, rgba(245, 158, 11, 0.15) 0px, transparent 50%);
+      --card: rgba(255, 255, 255, 0.88);
+      --border: rgba(15, 23, 42, 0.09);
+      --input-bg: #ffffff;
+      --text: #0f172a; --muted: #64748b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: var(--bg); background-image: var(--mesh); background-attachment: fixed;
+      color: var(--text); min-height: 100vh; padding: 1.25rem;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;
+      background: var(--card); backdrop-filter: blur(20px); border: 1px solid var(--border);
+      border-radius: 1.4rem; padding: 1rem 1.4rem; margin-bottom: 1.4rem;
+    }
+    .brand { display: flex; align-items: center; gap: 0.9rem; }
+    .hex-logo { width: 46px; height: 46px; border-radius: 13px; background: linear-gradient(135deg, #fbbf24, #d97706); display: grid; place-items: center; font-size: 1.5rem; }
+    h1 { font-size: 1.3rem; font-weight: 800; }
+    .sub { font-size: 0.8rem; color: var(--muted); }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    .nav-btn, .action-btn {
+      text-decoration: none; background: rgba(128,128,128,0.14); border: 1px solid var(--border);
+      color: var(--text); font-weight: 700; font-size: 0.82rem; border-radius: 0.8rem; padding: 0.48rem 0.85rem; cursor: pointer;
+    }
+    .nav-btn.active { background: var(--amber); color: #fff; border-color: var(--amber); }
+    .card {
+      background: var(--card); backdrop-filter: blur(20px); border: 1px solid var(--border);
+      border-radius: 1.35rem; padding: 1.4rem; margin-bottom: 1.4rem;
+    }
+    h2 { font-size: 1.05rem; font-weight: 700; margin-bottom: 1rem; }
+    .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.9rem; margin-bottom: 0.9rem; }
+    @media (max-width: 700px) { .form-grid { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.76rem; font-weight: 700; color: var(--muted); margin-bottom: 0.35rem; text-transform: uppercase; }
+    input, select, textarea {
+      width: 100%; background: var(--input-bg); border: 1px solid var(--border); color: var(--text);
+      padding: 0.65rem 0.85rem; border-radius: 0.75rem; font-family: inherit; font-size: 0.9rem;
+    }
+    textarea { resize: vertical; min-height: 75px; margin-bottom: 1rem; }
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; border: none;
+      font-weight: 700; font-size: 0.9rem; padding: 0.7rem 1.4rem; border-radius: 0.8rem; cursor: pointer;
+    }
+    .btn-secondary {
+      background: rgba(16, 185, 129, 0.16); color: var(--emerald); border: 1px solid rgba(16, 185, 129, 0.3);
+      font-weight: 700; font-size: 0.82rem; padding: 0.5rem 0.9rem; border-radius: 0.75rem; cursor: pointer;
+    }
+    .log-list { display: flex; flex-direction: column; gap: 0.8rem; }
+    .log-item {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0.8rem;
+      padding: 1rem; border-radius: 1rem; background: rgba(128,128,128,0.07); border: 1px solid var(--border);
+    }
+    .log-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; }
+    .badge { padding: 0.2rem 0.65rem; border-radius: 99px; font-size: 0.75rem; font-weight: 700; background: rgba(245,158,11,0.18); color: var(--amber); }
+    .date { font-size: 0.82rem; font-weight: 700; color: var(--muted); }
+    .weight-tag { font-size: 0.8rem; font-weight: 700; color: var(--sky); }
+    .log-note { font-size: 0.92rem; line-height: 1.45; }
+    .del-btn {
+      background: rgba(244,63,94,0.14); color: var(--rose); border: none;
+      padding: 0.35rem 0.65rem; border-radius: 0.6rem; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .empty { text-align: center; color: var(--muted); padding: 2rem; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="hex-logo">🐝</div>
+        <div>
+          <h1>Okoskaptár · Kaptárnapló</h1>
+          <div class="sub">Méhészeti beavatkozások és megfigyelések</div>
+        </div>
+      </div>
+      <div class="controls">
+        <a href="index.html" class="nav-btn">Élő adatok</a>
+        <a href="naplo.html" class="nav-btn active">Kaptárnapló</a>
+        <button class="action-btn" id="thmBtn">🌓</button>
+      </div>
+    </header>
+
+    <div class="card">
+      <h2>➕ Új bejegyzés hozzáadása</h2>
+      <form id="logForm">
+        <div class="form-grid">
+          <div>
+            <label for="fDate">Dátum</label>
+            <input type="date" id="fDate" required />
+          </div>
+          <div>
+            <label for="fType">Művelet típusa</label>
+            <select id="fType">
+              <option value="Kaptárbontás / Ellenőrzés">🔍 Kaptárbontás / Ellenőrzés</option>
+              <option value="Etetés (cukorszirup / lepény)">🍯 Etetés (cukorszirup / lepény)</option>
+              <option value="Atka elleni kezelés">💊 Atka elleni kezelés</option>
+              <option value="Pergetés">🪣 Pergetés</option>
+              <option value="Anyásítás / Anyavizsgálat">👑 Anyásítás / Anyavizsgálat</option>
+              <option value="Bővítés / Fiókozás">📦 Bővítés / Fiókozás</option>
+              <option value="Egyéb megfigyelés">📝 Egyéb megfigyelés</option>
+            </select>
+          </div>
+          <div>
+            <label for="fWeight">Kaptársúly (opcionális, kg)</label>
+            <input type="number" step="0.01" id="fWeight" placeholder="pl. 42.50" />
+          </div>
+        </div>
+        <label for="fNote">Megjegyzés</label>
+        <textarea id="fNote" placeholder="Írd le a fiasítás állapotát, élelemkészletet, beadott szert..." required></textarea>
+        <button type="submit" class="btn-primary">Bejegyzés mentése</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
+        <h2 style="margin:0;">📖 Korábbi feljegyzések</h2>
+        <button class="btn-secondary" id="exportBtn">📥 Letöltés CSV-ben (Excel)</button>
+      </div>
+      <div class="log-list" id="logList"></div>
+    </div>
+  </div>
+
+  <script>
+    const htmlEl = document.documentElement;
+    const savedTheme = localStorage.getItem('theme') || 'dark';
+    htmlEl.setAttribute('data-theme', savedTheme);
+
+    document.getElementById('thmBtn').addEventListener('click', () => {
+      const next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      htmlEl.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+    });
+
+    document.getElementById('fDate').valueAsDate = new Date();
+
+    let logs = JSON.parse(localStorage.getItem('okoskaptar_naplo') || '[]');
+
+    function renderLogs() {
+      const list = document.getElementById('logList');
+      if (logs.length === 0) {
+        list.innerHTML = '<div class="empty">Még nincs mentett bejegyzés. Írd be az elsőt fent!</div>';
+        return;
+      }
+      logs.sort((a, b) => new Date(b.date) - new Date(a.date));
+      list.innerHTML = logs.map((item, idx) => `
+        <div class="log-item">
+          <div>
+            <div class="log-meta">
+              <span class="date">📅 ${item.date}</span>
+              <span class="badge">${item.type}</span>
+              ${item.weight ? `<span class="weight-tag">⚖️ ${item.weight} kg</span>` : ''}
+            </div>
+            <div class="log-note">${item.note.replace(/\n/g, '<br>')}</div>
+          </div>
+          <button class="del-btn" onclick="deleteLog(${idx})">Törlés</button>
+        </div>
+      `).join('');
+    }
+
+    window.deleteLog = function(idx) {
+      if (confirm('Biztosan törlöd ezt a bejegyzést?')) {
+        logs.splice(idx, 1);
+        localStorage.setItem('okoskaptar_naplo', JSON.stringify(logs));
+        renderLogs();
+      }
+    };
+
+    document.getElementById('logForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      logs.push({
+        date: document.getElementById('fDate').value,
+        type: document.getElementById('fType').value,
+        weight: document.getElementById('fWeight').value,
+        note: document.getElementById('fNote').value
+      });
+      localStorage.setItem('okoskaptar_naplo', JSON.stringify(logs));
+      document.getElementById('fNote').value = '';
+      document.getElementById('fWeight').value = '';
+      renderLogs();
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      if (logs.length === 0) return alert('Nincs mit exportálni!');
+      let csv = '\uFEFFDátum;Művelet;Kaptársúly (kg);Megjegyzés\n';
+      logs.forEach(l => {
+        csv += `"${l.date}";"${l.type}";"${l.weight || ''}";"${l.note.replace(/"/g, '""')}"\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'okoskaptar_naplo.csv';
+      a.click();
+    });
+
+    renderLogs();
+  </script>
+</body>
+</html>
