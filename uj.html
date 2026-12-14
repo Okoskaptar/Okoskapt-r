@@ -76,6 +76,47 @@
     @keyframes blink { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.85); } }
 
     .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+
+    /* Modern Kaptárnapló Gomb */
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      text-decoration: none;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(234, 88, 12, 0.08));
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      color: #fbbf24;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.02em;
+      border-radius: 999px;
+      padding: 0.52rem 1.15rem;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    [data-theme="light"] .nav-btn {
+      color: #d97706;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(234, 88, 12, 0.06));
+    }
+    .nav-btn .arrow {
+      transition: transform 0.25s ease;
+      font-size: 0.95rem;
+    }
+    .nav-btn:hover {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      border-color: #fbbf24;
+      color: #ffffff;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(245, 158, 11, 0.35);
+    }
+    .nav-btn:hover .arrow {
+      transform: translateX(4px);
+    }
+    .nav-btn:active {
+      transform: translateY(0);
+    }
+
     .seg {
       display: inline-flex; background: rgba(128,128,128,0.14); padding: 0.25rem;
       border-radius: 0.9rem; border: 1px solid var(--border);
@@ -97,7 +138,8 @@
     /* Bento Grid Kártyák */
     .bento {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(4,
+1fr);
       gap: 1.15rem;
       margin-bottom: 1.5rem;
     }
