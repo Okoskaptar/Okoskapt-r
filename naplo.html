@@ -96,7 +96,6 @@
       </div>
       <div class="controls">
         <a href="index.html" class="nav-btn">Élő adatok</a>
-        <a href="uj.html" class="nav-btn">Élő adatok</a>
         <button class="action-btn" id="thmBtn">🌓</button>
       </div>
     </header>
@@ -164,57 +163,5 @@
       }
       logs.sort((a, b) => new Date(b.date) - new Date(a.date));
       list.innerHTML = logs.map((item, idx) => `
-        <div class="log-item">
-          <div>
-            <div class="log-meta">
-              <span class="date">📅 ${item.date}</span>
-              <span class="badge">${item.type}</span>
-              ${item.weight ? `<span class="weight-tag">⚖️ ${item.weight} kg</span>` : ''}
-            </div>
-            <div class="log-note">${item.note.replace(/\n/g, '<br>')}</div>
-          </div>
-          <button class="del-btn" onclick="deleteLog(${idx})">Törlés</button>
-        </div>
-      `).join('');
-    }
+        <div class=
 
-    window.deleteLog = function(idx) {
-      if (confirm('Biztosan törlöd ezt a bejegyzést?')) {
-        logs.splice(idx, 1);
-        localStorage.setItem('okoskaptar_naplo', JSON.stringify(logs));
-        renderLogs();
-      }
-    };
-
-    document.getElementById('logForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      logs.push({
-        date: document.getElementById('fDate').value,
-        type: document.getElementById('fType').value,
-        weight: document.getElementById('fWeight').value,
-        note: document.getElementById('fNote').value
-      });
-      localStorage.setItem('okoskaptar_naplo', JSON.stringify(logs));
-      document.getElementById('fNote').value = '';
-      document.getElementById('fWeight').value = '';
-      renderLogs();
-    });
-
-    document.getElementById('exportBtn').addEventListener('click', () => {
-      if (logs.length === 0) return alert('Nincs mit exportálni!');
-      let csv = '\uFEFFDátum;Művelet;Kaptársúly (kg);Megjegyzés\n';
-      logs.forEach(l => {
-        csv += `"${l.date}";"${l.type}";"${l.weight || ''}";"${l.note.replace(/"/g, '""')}"\n`;
-      });
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'okoskaptar_naplo.csv';
-      a.click();
-    });
-
-    renderLogs();
-  </script>
-</body>
-</html>
