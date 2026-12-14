@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="hu" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Okoskaptár · Élő adatok</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --mesh: radial-gradient(at 0% 0%, rgba(245, 158, 11, 0.18) 0px, transparent 50%),
+              radial-gradient(at 100% 0%, rgba(56, 189, 248, 0.14) 0px, transparent 50%),
+              radial-gradient(at 50% 100%, rgba(168, 85, 247, 0.12) 0px, transparent 50%);
+      --card: rgba(15, 23, 42, 0.72);
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f8fafc; --muted: #94a3b8;
+      --amber: #f59e0b; --emerald: #10b981; --rose: #f43f5e; --sky: #38bdf8; --violet: #a855f7;
+    }
+    [data-theme="light"] {
+      --bg: #eef2f6;
+      --mesh: radial-gradient(at 0% 0%, rgba(245, 158, 11, 0.15) 0px, transparent 50%);
+      --card: rgba(255, 255, 255, 0.88);
+      --border: rgba(15, 23, 42, 0.09);
+      --text: #0f172a; --muted: #64748b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: var(--bg); background-image: var(--mesh); background-attachment: fixed;
+      color: var(--text); min-height: 100vh; padding: 1.25rem;
+    }
+    .wrap { max-width: 1360px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;
+      background: var(--card); backdrop-filter: blur(20px); border: 1px solid var(--border);
+      border-radius: 1.4rem; padding: 1rem 1.4rem; margin-bottom: 1.4rem;
+    }
+    .brand { display: flex; align-items: center; gap: 0.9rem; }
+    .hex-logo { width: 46px; height: 46px; border-radius: 13px; background: linear-gradient(135deg, #fbbf24, #d97706); display: grid; place-items: center; font-size: 1.5rem; }
+    h1 { font-size: 1.3rem; font-weight: 800; }
+    .live-pill { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; font-weight: 600; color: var(--muted); background: rgba(128,128,128,0.12); padding: 0.2rem 0.65rem; border-radius: 99px; margin-top: 0.2rem; }
+    .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    .nav-btn, .action-btn {
+      text-decoration: none; background: rgba(128,128,128,0.14); border: 1px solid var(--border);
+      color: var(--text); font-weight: 700; font-size: 0.82rem; border-radius: 0.8rem; padding: 0.48rem 0.85rem; cursor: pointer;
+    }
+    .nav-btn.active { background: var(--amber); color: #fff; border-color: var(--amber); }
+    .seg { display: inline-flex; background: rgba(128,128,128,0.14); padding: 0.22rem; border-radius: 0.8rem; border: 1px solid var(--border); }
+    .seg button { background: transparent; border: none; color: var(--muted); font-weight: 600; font-size: 0.82rem; padding: 0.4rem 0.75rem; border-radius: 0.6rem; cursor: pointer; }
+    .seg button.active { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; }
+    .bento { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.1rem; margin-bottom: 1.4rem; }
+    @media (max-width: 1100px) { .bento { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .bento { grid-template-columns: 1fr; } }
+    .card { background: var(--card); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 1.35rem; padding: 1.25rem; }
+    .card.hero { grid-column: span 2; background: linear-gradient(145deg, rgba(245, 158, 11, 0.14), rgba(15, 23, 42, 0.75)); border-color: rgba(245, 158, 11, 0.25); }
+    @media (max-width: 600px) { .card.hero { grid-column: span 1; } }
+    .c-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+    .c-title { font-size: 0.76rem; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+    .c-ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: 1.2rem; background: rgba(255,255,255,0.06); }
+    .val-row { display: flex; align-items: baseline; gap: 0.35rem; margin-bottom: 0.6rem; }
+    .val { font-size: 2.25rem; font-weight: 800; line-height: 1; }
+    .hero .val { font-size: 3rem; }
+    .unit { font-size: 1rem; font-weight: 600; color: var(--muted); }
+    .pill { display: inline-flex; padding: 0.2rem 0.6rem; border-radius: 99px; font-size: 0.76rem; font-weight: 700; background: rgba(245,158,11,0.16); color: var(--amber); }
+    .pill.up { background: rgba(16,185,129,0.16); color: var(--emerald); }
+    .pill.down { background: rgba(244,63,94,0.16); color: var(--rose); }
+    .pill.info { background: rgba(56,189,248,0.16); color: var(--sky); }
+    .bar-bg { width: 100%; height: 6px; background: rgba(128,128,128,0.18); border-radius: 99px; overflow: hidden; margin-top: 0.7rem; }
+    .bar-fill { height: 100%; border-radius: 99px; transition: width 0.6s ease; width: 0%; }
+    .charts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2rem; }
+    @media (max-width: 950px) { .charts { grid-template-columns: 1fr; } }
+    .chart-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; }
+    .chart-head h2 { font-size: 1rem; font-weight: 700; }
+    .chart-head span { font-size: 0.76rem; color: var(--muted); }
+    .c-box { position: relative; height: 260px; width: 100%; }
+    .err { display: none; background: rgba(244,63,94,0.18); border: 1px solid var(--rose); padding: 1rem; border-radius: 1rem; margin-bottom: 1.2rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="hex-logo">🐝</div>
+        <div>
+          <h1>Okoskaptár · Élő adatok</h1>
+          <div class="live-pill"><span class="pulse" id="dot"></span><span id="upd">Kapcsolódás...</span></div>
+        </div>
+      </div>
+      <div class="controls">
+        <a href="uj.html" class="nav-btn active">Élő adatok</a>
+        <a href="naplo.html" class="nav-btn">Kaptárnapló</a>
+        <div class="seg" id="ranges">
+          <button data-d="1" class="active">24ó</button>
+          <button data-d="3">3n</button>
+          <button data-d="7">1h</button>
+          <button data-d="30">30n</button>
+        </div>
+        <button class="action-btn" id="refBtn">↻</button>
+        <button class="action-btn" id="thmBtn">🌓</button>
+      </div>
+    </header>
+    <div class="err" id="errBox"></div>
+    <div class="bento">
+      <div class="card hero">
+        <div class="c-head"><span class="c-title">Kaptársúly & Mérleg</span><span class="c-ico">⚖️</span></div>
+        <div class="val-row"><span class="val" id="vW">--</span><span class="unit">kg</span></div>
+        <div style="display:flex; gap:0.6rem; align-items:center;"><span class="pill" id="dW">-- kg</span><span style="font-size:0.82rem; color:var(--muted);" id="wNote">Hordás figyelése</span></div>
+      </div>
+      <div class="card"><div class="c-head"><span class="c-title">Belső Hőmérséklet</span><span class="c-ico">🔥</span></div><div class="val-row"><span class="val" id="vTi">--</span><span class="unit">°C</span></div><span class="pill info" id="tiNote">Fészek klíma</span><div class="bar-bg"><div class="bar-fill" id="bTi" style="background:linear-gradient(90deg,#38bdf8,#f59e0b,#f43f5e);"></div></div></div>
+      <div class="card"><div class="c-head"><span class="c-title">Külső Hőmérséklet</span><span class="c-ico">🌤️</span></div><div class="val-row"><span class="val" id="vTo">--</span><span class="unit">°C</span></div><span class="pill info" id="toNote">Környezet</span><div class="bar-bg"><div class="bar-fill" id="bTo" style="background:linear-gradient(90deg,#0284c7,#38bdf8);"></div></div></div>
+      <div class="card"><div class="c-head"><span class="c-title">Belső Páratartalom</span><span class="c-ico">💧</span></div><div class="val-row"><span class="val" id="vHi">--</span><span class="unit">%</span></div><span class="pill up">Fészek pára</span><div class="bar-bg"><div class="bar-fill" id="bHi" style="background:var(--emerald);"></div></div></div>
+      <div class="card"><div class="c-head"><span class="c-title">Külső Páratartalom</span><span class="c-ico">🌦️</span></div><div class="val-row"><span class="val" id="vHo">--</span><span class="unit">%</span></div><span class="pill info">Környezeti pára</span><div class="bar-bg"><div class="bar-fill" id="bHo" style="background:var(--sky);"></div></div></div>
+      <div class="card"><div class="c-head"><span class="c-title">Hangfrekvencia</span><span class="c-ico">🔊</span></div><div class="val-row"><span class="val" id="vHz">--</span><span class="unit">Hz</span></div><span class="pill up" id="sHz">Akusztika</span><div class="bar-bg"><div class="bar-fill" id="bHz" style="background:var(--violet);"></div></div></div>
+      <div class="card"><div class="c-head"><span class="c-title">Légnyomás</span><span class="c-ico">🧭</span></div><div class="val-row"><span class="val" id="vPr">--</span><span class="unit">hPa</span></div><span class="pill info" id="prNote">Légköri nyomás</span></div>
+      <div class="card"><div class="c-head"><span class="c-title">Akkumulátor</span><span class="c-ico">🔋</span></div><div class="val-row"><span class="val" id="vBa">--</span><span class="unit">V</span></div><span class="pill up" id="pBa">-- %</span><div class="bar-bg"><div class="bar-fill" id="bBa" style="background:var(--emerald);"></div></div></div>
+    </div>
+    <div class="charts">
+      <div class="card"><div class="chart-head"><h2>Kaptársúly (kg)</h2><span>Napi gyarapodás</span></div><div class="c-box"><canvas id="cW"></canvas></div></div>
+      <div class="card"><div class="chart-head"><h2>Hőmérséklet (°C)</h2><span>Belső vs. Külső</span></div><div class="c-box"><canvas id="cT"></canvas></div></div>
+      <div class="card"><div class="chart-head"><h2>Páratartalom (%)</h2><span>Belső vs. Külső</span></div><div class="c-box"><canvas id="cH"></canvas></div></div>
+      <div class="card"><div class="chart-head"><h2>Hang (Hz) & Légnyomás (hPa)</h2><span>Aktivitás</span></div><div class="c-box"><canvas id="cHP"></canvas></div></div>
+    </div>
+  </div>
+```html
+  <script>
+    const CFG = {
+      ID: '3614305',
+      KEY: 'LIHQQBHJ33VDXFV9',
+      F: { ti: 'field1', hi: 'field2', hz: 'field3', w: 'field4', ba: 'field5', to: 'field6', ho: 'field7', pr: 'field8' }
+    };
+    let days = 1, charts = {}, lastData = null;
+
+    const savedTheme = localStorage.getItem('okoskaptar_theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+
+    document.getElementById('thmBtn').onclick = () => {
+      const n = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', n);
+      localStorage.setItem('okoskaptar_theme', n);
+      if (lastData && typeof Chart !== 'undefined') draw(lastData.lbl, lastData.d);
+    };
+    document.querySelectorAll('#ranges button').forEach(b => b.onclick = () => {
+      document.querySelectorAll('#ranges button').forEach(x => x.classList.remove('active'));
+      b.classList.add('active'); days = +b.dataset.d; load();
+    });
+    document.getElementById('refBtn').onclick = load;
+
+    const num = v => Number.isFinite(parseFloat(v)) ? parseFloat(v) : null;
+    const clamp = (v, min, max) => Math.max(0, Math.min(100, ((v - min) / (max - min)) * 100));
+    const fmt = (s, d) => {
+      const dt = new Date(s);
+      return d <= 1 ? dt.toLocaleTimeString('hu-HU', {hour:'2-digit', minute:'2-digit'})
+                    : dt.toLocaleDateString('hu-HU', {month:'2-digit', day:'2-digit'}) + ' ' + dt.toLocaleTimeString('hu-HU', {hour:'2-digit', minute:'2-digit'});
+    };
+
+    async function load() {
+      const err = document.getElementById('errBox'); err.style.display = 'none';
+      const resN = days === 1 ? 150 : days === 3 ? 450 : days === 7 ? 1000 : 3000;
+      const base = ['https:', '', 'api.' + 'thingspeak.com', 'channels', CFG.ID, 'feeds.json'].join('/');
+      const u = base + '?days=' + days + '&results=' + resN + '&api_key=' + CFG.KEY;
+
+      try {
+        const r = await fetch(u);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json();
+        const feeds = Array.isArray(j.feeds) ? j.feeds : new Array();
+        if (!feeds.length) throw new Error('Nincs megjeleníthető adat ebben az időszakban.');
+
+        const last = feeds[feeds.length - 1], first = feeds[0];
+        document.getElementById('upd').textContent = 'Élő adat · ' + new Date(last.created_at).toLocaleString('hu-HU');
+        document.getElementById('dot').style.background = 'var(--emerald)';
+
+        const wN = num(last[CFG.F.w]), wS = num(first[CFG.F.w]);
+        document.getElementById('vW').textContent = wN !== null ? wN.toFixed(2) : '--';
+        if (wN !== null && wS !== null) {
+          const df = wN - wS, el = document.getElementById('dW'), note = document.getElementById('wNote');
+          el.textContent = (df > 0 ? '+' : '') + df.toFixed(2) + ' kg';
+          el.className = 'pill ' + (df > 0.05 ? 'up' : df < -0.05 ? 'down' : '');
+          note.textContent = df > 0.15 ? 'Aktív nektárhordás' : df < -0.15 ? 'Fogyás / párologtatás' : 'Stabil kaptártömeg';
+        }
+
+        const ti = num(last[CFG.F.ti]);
+        document.getElementById('vTi').textContent = ti !== null ? ti.toFixed(1) : '--';
+        if (ti !== null) {
+          document.getElementById('bTi').style.width = clamp(ti, 0, 40) + '%';
+          const tn = document.getElementById('tiNote');
+          tn.textContent = ti >= 33 && ti <= 36 ? 'Ideális fiasítási hőfok' : ti < 15 ? 'Téli fürt' : 'Normál fészekhő';
+          tn.className = 'pill ' + (ti >= 33 && ti <= 36 ? 'up' : 'info');
+        }
+
+        const to = num(last[CFG.F.to]);
+        document.getElementById('vTo').textContent = to !== null ? to.toFixed(1) : '--';
+        if (to !== null) {
+          document.getElementById('bTo').style.width = clamp(to, -15, 40) + '%';
+          document.getElementById('toNote').textContent = to >= 15 ? 'Kijárásra alkalmas' : 'Hűvös idő';
+        }
+
+        const hi = num(last[CFG.F.hi]), ho = num(last[CFG.F.ho]);
+        document.getElementById('vHi').textContent = hi !== null ? hi.toFixed(0) : '--';
+        if (hi !== null) document.getElementById('bHi').style.width = clamp(hi, 0, 100) + '%';
+        document.getElementById('vHo').textContent = ho !== null ? ho.toFixed(0) : '--';
+        if (ho !== null) document.getElementById('bHo').style.width = clamp(ho, 0, 100) + '%';
+
+        const hz = num(last[CFG.F.hz]);
+        document.getElementById('vHz').textContent = hz !== null ? Math.round(hz) : '--';
+        if (hz !== null) {
+          document.getElementById('bHz').style.width = clamp(hz, 100, 600) + '%';
+          const sh = document.getElementById('sHz');
+          sh.textContent = hz > 400 ? 'Magas izgatottság' : hz > 280 ? 'Élénk munkazúgás' : 'Nyugodt család';
+          sh.className = 'pill ' + (hz > 400 ? 'down' : 'up');
+        }
+
+        const pr = num(last[CFG.F.pr]);
+        document.getElementById('vPr').textContent = pr !== null ? pr.toFixed(1) : '--';
+        if (pr !== null) {
+          document.getElementById('prNote').textContent = pr > 1018 ? 'Magas nyomás' : pr < 1005 ? 'Alacsony nyomás' : 'Átlagos nyomás';
+        }
+
+        const ba = num(last[CFG.F.ba]);
+        document.getElementById('vBa').textContent = ba !== null ? ba.toFixed(2) : '--';
+        if (ba !== null) {
+          const pct = ba > 6 ? clamp(ba, 10.8, 12.7) : clamp(ba, 3.2, 4.2);
+          const cl = Math.round(pct);
+          const pb = document.getElementById('pBa'), bb = document.getElementById('bBa');
+          pb.textContent = cl + ' %'; pb.className = 'pill ' + (cl > 30 ? 'up' : 'down');
+          bb.style.width = cl + '%'; bb.style.background = cl > 30 ? 'var(--emerald)' : 'var(--rose)';
+        }
+
+        const lbl = feeds.map(f => fmt(f.created_at, days));
+        const d = {
+          w: feeds.map(f => num(f[CFG.F.w])),
+          ti: feeds.map(f => num(f[CFG.F.ti])), to: feeds.map(f => num(f[CFG.F.to])),
+          hi: feeds.map(f => num(f[CFG.F.hi])), ho: feeds.map(f => num(f[CFG.F.ho])),
+          hz: feeds.map(f => num(f[CFG.F.hz])), pr: feeds.map(f => num(f[CFG.F.pr]))
+        };
+        lastData = { lbl, d };
+        if (typeof Chart !== 'undefined') draw(lbl, d);
+
+      } catch (e) {
+        err.textContent = '⚠️ Hiba: ' + e.message; err.style.display = 'block';
+        document.getElementById('dot').style.background = 'var(--rose)';
+      }
+    }
+
+    function draw(lbl, d) {
+      Object.values(charts).forEach(c => c.destroy());
+      const dk = document.documentElement.getAttribute('data-theme') === 'dark';
+      const tc = dk ? '#94a3b8' : '#64748b', gc = dk ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+      const opt = {
+        responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { labels: { color: tc, usePointStyle: true, boxWidth: 8 } } },
+        scales: { x: { grid: { display: false }, ticks: { color: tc, maxTicksLimit: 7 } }, y: { grid: { color: gc }, ticks: { color: tc } } },
+        elements: { point: { radius: 0, hoverRadius: 4 }, line: { tension: 0.35, borderWidth: 2.2 } }
+      };
+
+      charts.w = new Chart(document.getElementById('cW'), {
+        type: 'line', data: { labels: lbl, datasets: new Array({ label: 'Súly (kg)', data: d.w, borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.18)', fill: true, spanGaps: true }) }, options: opt
+      });
+      charts.t = new Chart(document.getElementById('cT'), {
+        type: 'line', data: { labels: lbl, datasets: new Array(
+          { label: 'Belső (°C)', data: d.ti, borderColor: '#f43f5e', spanGaps: true },
+          { label: 'Külső (°C)', data: d.to, borderColor: '#38bdf8', spanGaps: true }
+        )}, options: opt
+      });
+      charts.h = new Chart(document.getElementById('cH'), {
+        type: 'line', data: { labels: lbl, datasets: new Array(
+          { label: 'Belső (%)', data: d.hi, borderColor: '#10b981', spanGaps: true },
+          { label: 'Külső (%)', data: d.ho, borderColor: '#6366f1', spanGaps: true }
+        )}, options: opt
+      });
+      const opt2 = JSON.parse(JSON.stringify(opt));
+      opt2.scales.y1 = { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, ticks: { color: tc } };
+      charts.hp = new Chart(document.getElementById('cHP'), {
+        type: 'line', data: { labels: lbl, datasets: new Array(
+          { label: 'Hang (Hz)', data: d.hz, borderColor: '#a855f7', yAxisID: 'y', spanGaps: true },
+          { label: 'Nyomás (hPa)', data: d.pr, borderColor: '#14b8a6', yAxisID: 'y1', spanGaps: true }
+        )}, options: opt2
+      });
+    }
+
+    const chartScript = document.createElement('script');
+    chartScript.src = ['https:', '', 'cdnjs.cloudflare.com', 'ajax', 'libs', 'Chart.js', '4.4.1', 'chart.umd.min.js'].join('/');
+    chartScript.onload = () => {
+      if (lastData) draw(lastData.lbl, lastData.d);
+    };
+    document.head.appendChild(chartScript);
+
+    load();
+    setInterval(load, 120000);
+  </script>
+</body>
+</html>
