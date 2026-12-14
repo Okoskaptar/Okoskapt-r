@@ -19,6 +19,7 @@
       --text: #0f172a; --muted: #64748b;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background-color: #050811; }
     body { font-family: system-ui, sans-serif; background: var(--bg) var(--mesh) fixed; color: var(--text); min-height: 100vh; padding: 1.25rem; }
     .wrap { max-width: 1100px; margin: 0 auto; }
     header, .card { background: var(--card); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 1.4rem; padding: 1.2rem 1.4rem; margin-bottom: 1.4rem; }
@@ -58,49 +59,48 @@
       <div class="controls">
         <a href="index.html" class="nav-btn">Okoskaptár</a>
         <a href="uj.html" class="nav-btn">Okoskaptár · Pro</a>
-        <button class="action-btn" id="thmBtn">🌓</button>
+        <button type="button" class="action-btn" id="thmBtn">🌓</button>
       </div>
     </header>
     <div class="card">
       <h2>➕ Új bejegyzés hozzáadása</h2>
-      <form id="logForm">
-        <div class="form-grid">
-          <div><label for="fDate">Dátum</label><input type="date" id="fDate" required /></div>
-          <div>
-            <label for="fType">Művelet típusa</label>
-            <select id="fType">
-              <option value="Kaptárbontás / Ellenőrzés">🔍 Kaptárbontás / Ellenőrzés</option>
-              <option value="Etetés (cukorszirup / lepény)">🍯 Etetés (cukorszirup / lepény)</option>
-              <option value="Atka elleni kezelés">💊 Atka elleni kezelés</option>
-              <option value="Pergetés">🪣 Pergetés</option>
-              <option value="Anyásítás / Anyavizsgálat">👑 Anyásítás / Anyavizsgálat</option>
-              <option value="Bővítés / Fiókozás">📦 Bővítés / Fiókozás</option>
-              <option value="Egyéb megfigyelés">📝 Egyéb megfigyelés</option>
-            </select>
-          </div>
-          <div><label for="fWeight">Kaptársúly (opcionális, kg)</label><input type="number" step="0.01" id="fWeight" placeholder="pl. 42.50" /></div>
+      <div class="form-grid">
+        <div><label for="fDate">Dátum</label><input type="date" id="fDate" /></div>
+        <div>
+          <label for="fType">Művelet típusa</label>
+          <select id="fType">
+            <option value="Kaptárbontás / Ellenőrzés">🔍 Kaptárbontás / Ellenőrzés</option>
+            <option value="Etetés (cukorszirup / lepény)">🍯 Etetés (cukorszirup / lepény)</option>
+            <option value="Atka elleni kezelés">💊 Atka elleni kezelés</option>
+            <option value="Pergetés">🪣 Pergetés</option>
+            <option value="Anyásítás / Anyavizsgálat">👑 Anyásítás / Anyavizsgálat</option>
+            <option value="Bővítés / Fiókozás">📦 Bővítés / Fiókozás</option>
+            <option value="Egyéb megfigyelés">📝 Egyéb megfigyelés</option>
+          </select>
         </div>
-        <label for="fNote">Megjegyzés</label>
-        <textarea id="fNote" placeholder="Írd le a fiasítás állapotát, élelemkészletet, beadott szert..." required></textarea>
-        <button type="submit" class="btn-primary">Bejegyzés mentése</button>
-      </form>
+        <div><label for="fWeight">Kaptársúly (opcionális, kg)</label><input type="number" step="0.01" id="fWeight" placeholder="pl. 42.50" /></div>
+      </div>
+      <label for="fNote">Megjegyzés</label>
+      <textarea id="fNote" placeholder="Írd le a fiasítás állapotát, élelemkészletet, beadott szert..."></textarea>
+      <button type="button" class="btn-primary" id="saveBtn">Bejegyzés mentése</button>
     </div>
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;">
         <h2 style="margin:0;">📖 Korábbi feljegyzések</h2>
-        <button class="btn-secondary" id="exportBtn">📥 Letöltés CSV-ben (Excel)</button>
+        <button type="button" class="btn-secondary" id="exportBtn">📥 Letöltés CSV-ben (Excel)</button>
       </div>
       <div class="log-list" id="logList"></div>
     </div>
   </div>
   <script>
     const htmlEl = document.documentElement;
-    htmlEl.setAttribute('data-theme', localStorage.getItem('theme') || 'dark');
+    if (localStorage.getItem('theme') === 'light') htmlEl.setAttribute('data-theme', 'light');
     document.getElementById('thmBtn').onclick = () => {
       const next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      htmlEl.setAttribute('data-theme', next); localStorage.setItem('theme', next);
+      htmlEl.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
     };
-    document.getElementById('fDate').valueAsDate = new Date();
+    document.getElementById('fDate').value = new Date().toISOString().split('T')[0];
     let logs = [];
     try { logs = JSON.parse(localStorage.getItem('okoskaptar_naplo') || '[]'); } catch (e) { logs = []; }
     const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -111,13 +111,16 @@
       list.innerHTML = logs.map((x, i) => `<div class="log-item"><div><div class="log-meta"><span class="date">📅 ${esc(x.date)}</span><span class="badge">${esc(x.type)}</span>${x.weight ? `<span class="weight-tag">⚖️ ${esc(x.weight)} kg</span>` : ''}</div><div class="log-note">${esc(x.note).replace(/\n/g,'<br>')}</div></div><button type="button" class="del-btn" onclick="delLog(${i})">🗑️ Törlés</button></div>`).join('');
     }
     window.delLog = i => { if (confirm('Biztosan törlöd?')) { logs.splice(i, 1); localStorage.setItem('okoskaptar_naplo', JSON.stringify(logs)); renderLogs(); } };
-    document.getElementById('logForm').onsubmit = e => {
-      e.preventDefault();
-      const date = document.getElementById('fDate').value, type = document.getElementById('fType').value, weight = document.getElementById('fWeight').value.trim(), note = document.getElementById('fNote').value.trim();
-      if (!date || !note) return;
+    document.getElementById('saveBtn').onclick = () => {
+      const date = document.getElementById('fDate').value;
+      const type = document.getElementById('fType').value;
+      const weight = document.getElementById('fWeight').value.trim();
+      const note = document.getElementById('fNote').value.trim();
+      if (!note) { alert('Írj be egy megjegyzést a mentéshez!'); return; }
       logs.push({ date, type, weight, note });
       localStorage.setItem('okoskaptar_naplo', JSON.stringify(logs));
-      document.getElementById('fWeight').value = ''; document.getElementById('fNote').value = '';
+      document.getElementById('fWeight').value = '';
+      document.getElementById('fNote').value = '';
       renderLogs();
     };
     document.getElementById('exportBtn').onclick = () => {
