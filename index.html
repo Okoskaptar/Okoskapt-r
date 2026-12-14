@@ -102,26 +102,27 @@
   <header>
     <h1>🐝 Okoskaptár</h1>
     <div class="controls">
-      <select id="pointsSelect" onchange="loadData()">
-        <div class="top-nav">
-  <a href="naplo.html" class="pro-nav-btn">
-    <span>📖</span>
-    <span>Kaptárnapló</span>
-    <span class="arrow">→</span>
-  </a>
-  <a href="uj.html" class="pro-nav-btn">
-    <span>⚡</span>
-    <span>Okoskaptár &middot; Pro</span>
-    <span class="arrow">→</span>
-  </a>
-</div>
+      <div class="top-nav">
+        <a href="naplo.html" class="pro-nav-btn">
+          <span>📖</span>
+          <span>Kaptárnapló</span>
+          <span class="arrow">→</span>
+        </a>
+        <a href="uj.html" class="pro-nav-btn">
+          <span>⚡</span>
+          <span>Okoskaptár &middot; Pro</span>
+          <span class="arrow">→</span>
+        </a>
+      </div>
 
+      <select id="pointsSelect" onchange="loadData()">
         <option value="24">Utolsó 24 mérés</option>
         <option value="48" selected>Utolsó 48 mérés (1 nap)</option>
         <option value="168">Utolsó 168 mérés (3.5 nap)</option>
         <option value="336">Utolsó 336 mérés (1 hét)</option>
       </select>
       <button onclick="loadData()">🔄 Frissítés</button>
+
     </div>
   </header>
 
