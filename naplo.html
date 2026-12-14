@@ -101,47 +101,7 @@
       </div>
     </header>
 
-    <div class="card">
-      <h2>➕ Új bejegyzés hozzáadása</h2>
-      <form id="logForm">
-        <div class="form-grid">
-          <div>
-            <label for="fDate">Dátum</label>
-            <input type="date" id="fDate" required />
-          </div>
-          <div>
-            <label for="fType">Művelet típusa</label>
-            <select id="fType">
-              <option value="Kaptárbontás / Ellenőrzés">🔍 Kaptárbontás / Ellenőrzés</option>
-              <option value="Etetés (cukorszirup / lepény)">🍯 Etetés (cukorszirup / lepény)</option>
-              <option value="Atka elleni kezelés">💊 Atka elleni kezelés</option>
-              <option value="Pergetés">🪣 Pergetés</option>
-              <option value="Anyásítás / Anyavizsgálat">👑 Anyásítás / Anyavizsgálat</option>
-              <option value="Bővítés / Fiókozás">📦 Bővítés / Fiókozás</option>
-              <option value="Egyéb megfigyelés">📝 Egyéb megfigyelés</option>
-            </select>
-          </div>
-          <div>
-            <label for="fWeight">Kaptársúly (opcionális, kg)</label>
-            <input type="number" step="0.01" id="fWeight" placeholder="pl. 42.50" />
-          </div>
-        </div>
-        <label for="fNote">Megjegyzés</label>
-        <textarea id="fNote" placeholder="Írd le a fiasítás állapotát, élelemkészletet, beadott szert..." required></textarea>
-        <button type="submit" class="btn-primary">Bejegyzés mentése</button>
-      </form>
-    </div>
-
-    <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
-        <h2 style="margin:0;">📖 Korábbi feljegyzések</h2>
-        <button class="btn-secondary" id="exportBtn">📥 Letöltés CSV-ben (Excel)</button>
-      </div>
-      <div class="log-list" id="logList"></div>
-    </div>
-  </div>
-
-  <script>
+     <script>
     const htmlEl = document.documentElement;
     const savedTheme = localStorage.getItem('theme') || 'dark';
     htmlEl.setAttribute('data-theme', savedTheme);
@@ -154,15 +114,95 @@
 
     document.getElementById('fDate').valueAsDate = new Date();
 
-    let logs = JSON.parse(localStorage.getItem('okoskaptar_naplo') || '[]');
+    let logs = [];
+    try {
+      logs = JSON.parse(localStorage.getItem('okoskaptar_naplo') || '[]');
+    } catch (e) {
+      logs = [];
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
 
     function renderLogs() {
       const list = document.getElementById('logList');
-      if (logs.length === 0) {
+      if (!logs || logs.length === 0) {
         list.innerHTML = '<div class="empty">Még nincs mentett bejegyzés. Írd be az elsőt fent!</div>';
         return;
       }
       logs.sort((a, b) => new Date(b.date) - new Date(a.date));
       list.innerHTML = logs.map((item, idx) => `
+        <div class="log-item">
+          <div>
+            <div class="log-meta">
+              <span class="date">📅 ${escapeHtml(item.date)}</span>
+              <span class="badge">${escapeHtml(item.type)}</span>
+              ${item.weight ? `<span class="weight-tag">⚖️ ${escapeHtml(item.weight)} kg</span>` : ''}
+            </div>
+            <div class="log-note">${escapeHtml(item.note).replace(/\n/g, '<br>')}</div>
+          </div>
+          <button type="button" class="del-btn" onclick="deleteLog(${idx})">🗑️ Törlés</button>
+        </div>
+      `).join('');
+    }
+
+    function deleteLog(idx) {
+      if (!confirm('Biztosan törlöd ezt a bejegyzést?')) return;
+      logs.splice(idx, 1);
+      localStorage.setItem('okoskaptar_naplo', JSON.stringify(logs));
+      renderLogs();
+    }
+
+    document.getElementById('logForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const date = document.getElementById('fDate').value;
+      const type = document.getElementById('fType').value;
+      const weight = document.getElementById('fWeight').value.trim();
+      const note = document.getElementById('fNote').value.trim();
+
+      if (!date || !note) return;
+
+      logs.push({ date, type, weight, note });
+      localStorage.setItem('okoskaptar_naplo', JSON.stringify(logs));
+
+      document.getElementById('fWeight').value = '';
+      document.getElementById('fNote').value = '';
+      renderLogs();
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      if (!logs.length) {
+        alert('Nincs exportálható bejegyzés!');
+        return;
+      }
+      const rows = [['Dátum', 'Művelet típusa', 'Kaptársúly (kg)', 'Megjegyzés']];
+      logs.forEach(l => {
+        rows.push([
+          l.date,
+          `"${String(l.type).replace(/"/g, '""')}"`,
+          l.weight || '',
+          `"${String(l.note).replace(/"/g, '""').replace(/\n/g, ' ')}"`
+        ]);
+      });
+      const csv = '\uFEFF' + rows.map(r => r.join(';')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `okoskaptar_naplo_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    renderLogs();
+  </script>
+</body>
+</html>
+
         <div class=
 
