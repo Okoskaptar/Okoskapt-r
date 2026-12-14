@@ -30,9 +30,21 @@
     }
     .wrap { max-width: 1360px; margin: 0 auto; }
     header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;
-      background: var(--card); backdrop-filter: blur(20px); border: 1px solid var(--border);
-      border-radius: 1.4rem; padding: 1rem 1.4rem; margin-bottom: 1.4rem;
+          <header>
+      <div class="brand">
+        <div class="hex-logo">🐝</div>
+        <div>
+          <h1>Okoskaptár · Kaptárnapló</h1>
+          <div class="sub">Méhészeti beavatkozások és megfigyelések</div>
+        </div>
+      </div>
+      <div class="controls">
+        <a href="uj.html" class="nav-btn">Élő adatok</a>
+        <a href="naplo.html" class="nav-btn active">Kaptárnapló</a>
+        <button class="action-btn" id="thmBtn">🌓</button>
+      </div>
+    </header>
+
     }
     .brand { display: flex; align-items: center; gap: 0.9rem; }
     .hex-logo { width: 46px; height: 46px; border-radius: 13px; background: linear-gradient(135deg, #fbbf24, #d97706); display: grid; place-items: center; font-size: 1.5rem; }
