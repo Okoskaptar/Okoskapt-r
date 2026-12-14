@@ -19,14 +19,18 @@
       --text: #0f172a; --muted: #64748b;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { background-color: #050811; }
+       html { background-color: #050811; }
     body {
-  font-family: system-ui, sans-serif;
-  background: linear-gradient(rgba(5, 8, 17, 0.72), rgba(5, 8, 17, 0.80)), url('meh1.jpg') center/cover no-repeat fixed;
-  color: var(--text); min-height: 100vh; padding: 1.25rem;
-}
-[data-theme="light"] body {
-  background: linear-gradient(rgba(238, 242, 246, 0.78), rgba(238, 242, 246, 0.85)), url('meh1.jpg') center/cover no-repeat fixed;
+      font-family: system-ui, sans-serif;
+      background: linear-gradient(rgba(5, 8, 17, 0.48), rgba(5, 8, 17, 0.58)), url('méh1.jpg') center/cover no-repeat fixed !important;
+      color: var(--text);
+      min-height: 100vh;
+      padding: 1.25rem;
+    }
+    [data-theme="light"] body {
+      background: linear-gradient(rgba(238, 242, 246, 0.65), rgba(238, 242, 246, 0.75)), url('méh1.jpg') center/cover no-repeat fixed !important;
+    }
+
 }
 
     .wrap { max-width: 1100px; margin: 0 auto; }
